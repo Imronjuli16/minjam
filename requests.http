@@ -1,0 +1,61 @@
+### Untuk extension "REST Client" (humao.rest-client) di VS Code. Klik "Send Request".
+
+@host = http://localhost:8080
+
+### 1. Register nasabah
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Budi Santoso",
+  "email": "budi@mail.com",
+  "password": "rahasia123",
+  "phoneNumber": "08123456789",
+  "monthlyIncome": 8000000
+}
+
+### 2. Login nasabah (salin token ke @userToken di bawah)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "budi@mail.com", "password": "rahasia123" }
+
+### 3. Login admin (salin token ke @adminToken)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@minjam.com", "password": "admin123" }
+
+@userToken = TEMPEL_TOKEN_NASABAH_DI_SINI
+@adminToken = TEMPEL_TOKEN_ADMIN_DI_SINI
+
+### 4. Ajukan pinjaman
+POST {{host}}/api/loans
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "amount": 3000000, "tenorMonths": 6, "purpose": "Modal usaha" }
+
+### 5. Lihat pinjaman saya
+GET {{host}}/api/loans
+Authorization: Bearer {{userToken}}
+
+### 6. Admin: lihat semua pinjaman (opsional ?status=PENDING)
+GET {{host}}/api/admin/loans?status=PENDING
+Authorization: Bearer {{adminToken}}
+
+### 7. Admin: setujui pinjaman id 1
+PUT {{host}}/api/admin/loans/1/approve
+Authorization: Bearer {{adminToken}}
+
+### 8. Admin: tolak pinjaman
+PUT {{host}}/api/admin/loans/1/reject
+Authorization: Bearer {{adminToken}}
+
+### 9. Nasabah: bayar cicilan berikutnya
+POST {{host}}/api/loans/1/pay
+Authorization: Bearer {{userToken}}
+
+### 10. Detail pinjaman
+GET {{host}}/api/loans/1
+Authorization: Bearer {{userToken}}
