@@ -63,7 +63,7 @@ public class Loan {
     private List<Installment> installments = new ArrayList<>();
 
     @OneToMany(mappedBy = "loan", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("payment ASC")
+    @OrderBy("createdAt ASC")
     private List<Payment> payment = new ArrayList<>();
 
 }

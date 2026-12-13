@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /** Endpoint untuk nasabah (harus login). */
@@ -37,7 +38,7 @@ public class LoanController {
     }
 
     @PostMapping("/{id}/payments")
-    public LoanResponse pay(@PathVariable Long id, Authentication auth) {
-        return loanService.payNextInstallment(id, auth.getName());
+    public LoanResponse pay(@PathVariable Long id, Authentication auth, BigDecimal Amount) {
+        return loanService.payNextInstallment(id, auth.getName(), Amount);
     }
 }

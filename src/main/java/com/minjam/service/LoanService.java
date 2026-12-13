@@ -58,7 +58,7 @@ public class LoanService {
     @Transactional
     public LoanResponse apply(String email, LoanRequest request) {
         // Implementasi logika pengajuan pinjaman
-        Users user = userRepository.findByEmail(email)
+        Users user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         // Validasi jumlah pinjaman, tenor, dsb.
@@ -99,7 +99,10 @@ public class LoanService {
         loan.setMonthlyInstallment(monthly);
         loan.setTotalRepayment(total);
         loan.setStatus(LoanStatus.PENDING);
-        loan.setCreatedBy(email);
+        loan.setCreatedBy(request.email());
+        loan.setCreatedAt(LocalDateTime.now());
+        loan.setUpdatedBy(request.email());
+        loan.setUpdatedAt(LocalDateTime.now());
         loanRepository.save(loan);
         return toResponse(loan);
 
@@ -183,6 +186,8 @@ public class LoanService {
                     ? loan.getTotalRepayment().subtract(monthly.multiply(BigDecimal.valueOf(n - 1L)))
                     : monthly);
             inst.setStatus(InstallmentStatus.UNPAID);
+            inst.setPaidAmount(BigDecimal.ZERO);
+            inst.setPenalty(BigDecimal.ZERO);
             loan.getInstallments().add(inst);
         }
         return toResponse(loanRepository.saveAndFlush(loan));
@@ -200,7 +205,7 @@ public class LoanService {
 
     /** Nasabah membayar cicilan berikutnya yang belum lunas. */
     @Transactional
-    public LoanResponse payNextInstallment(Long loanId, String email) {
+    public LoanResponse payNextInstallment(Long loanId, String email, BigDecimal amount) {
         Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -214,18 +219,19 @@ public class LoanService {
                 .findFirst()
                 .orElseThrow(() -> new BadRequestException("Semua cicilan sudah lunas"));
         next.setStatus(InstallmentStatus.PAID);
+        next.setPaidAmount(amount);
         next.setPaidAt(LocalDateTime.now());
 
         installmentRepository.save(next);
 
-        Payment payment = loan.getPayment().stream()
-                .filter(p -> p.getStatus() == PaymentStatus.UNPAID)
-                .findFirst()
-                .orElseThrow(() -> new BadRequestException("Payment record not found for this installment"));
-        payment.setStatus(PaymentStatus.PAID);
+        Payment payment = new Payment();
+        payment.setUsers(user);
+        payment.setLoan(loan);
         payment.setInstallment(next);
+        payment.setAmount(next.getPaidAmount());
+        payment.setStatus(PaymentStatus.PAID);
         payment.setCreatedAt(LocalDateTime.now());
-
+        payment.setCreatedBy(email);
         paymentRepository.save(payment);
 
         boolean allPaid = loan.getInstallments().stream()
